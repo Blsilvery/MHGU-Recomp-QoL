@@ -4,9 +4,9 @@
 
 本插件的目标，是把 MHGU 中一些繁琐、老旧的设定，调整得更接近《怪物猎人：世界》《怪物猎人：崛起》等新作的体验，同时尽量不影响存档安全和联机。每项功能都可以单独关闭。
 
-**当前版本：** v1.17.2 · 营地道具箱遮挡修复
+**当前版本：** v1.17.3 · 完整道具箱开关
 
-[下载 v1.17.2 完整安装包](https://github.com/Blsilvery/MHGU-Recomp-QoL/releases/download/v1.17.2-camp-box-fix/MHGU_Recomp_QoL_v1.17.2_Camp_Box_Fix.zip) · [查看全部版本](https://github.com/Blsilvery/MHGU-Recomp-QoL/releases) · [English](README.md)
+[下载 v1.17.3 完整安装包](https://github.com/Blsilvery/MHGU-Recomp-QoL/releases/download/v1.17.3-full-item-box-switch/MHGU_Recomp_QoL_v1.17.3_Full_Item_Box_Switch.zip) · [查看全部版本](https://github.com/Blsilvery/MHGU-Recomp-QoL/releases) · [English](README.md)
 
 > **运行要求：** MHGU Recomp，游戏版本 1.4.0。
 

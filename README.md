@@ -4,9 +4,9 @@ A ready-to-install quality-of-life plugin for **Monster Hunter Generations Ultim
 
 The goal is to bring some of MHGU's dated, tedious systems closer to how newer games such as Monster Hunter: World and Monster Hunter Rise handle them, while staying careful with save data and multiplayer. Every feature can be turned off on its own.
 
-**Current release:** v1.17.2 · Camp Box Fix
+**Current release:** v1.17.3 · Full Item Box Switch
 
-[Download the complete v1.17.2 installer](https://github.com/Blsilvery/MHGU-Recomp-QoL/releases/download/v1.17.2-camp-box-fix/MHGU_Recomp_QoL_v1.17.2_Camp_Box_Fix.zip) · [All releases](https://github.com/Blsilvery/MHGU-Recomp-QoL/releases) · [简体中文](README_zh-CN.md)
+[Download the complete v1.17.3 installer](https://github.com/Blsilvery/MHGU-Recomp-QoL/releases/download/v1.17.3-full-item-box-switch/MHGU_Recomp_QoL_v1.17.3_Full_Item_Box_Switch.zip) · [All releases](https://github.com/Blsilvery/MHGU-Recomp-QoL/releases) · [简体中文](README_zh-CN.md)
 
 > **Requires:** MHGU Recomp, game version 1.4.0.
 
