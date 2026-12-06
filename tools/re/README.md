@@ -1,0 +1,32 @@
+# 反汇编辅助脚本
+
+分析游戏主程序（MHGU 1.4.0，ARM32）用的小脚本，都是 Python 3 + capstone（`pip install capstone lz4`）。
+仓库里不放游戏文件：先从自己的游戏里取出 `exefs/main`，用 `nso.py` 解压成 `main.bin`，再把它作为第一个参数传给其他脚本。
+地址都是主程序内的偏移（插件里的 `g_main + 偏移`），十六进制，不带 `0x` 也可以。
+
+Windows 上用 `py -P 脚本.py ...` 运行（`-P` 避免当前目录里的同名文件遮住标准库）。
+
+| 脚本 | 用途 | 用法 |
+| --- | --- | --- |
+| `nso.py` | 解压 NSO 成平坦镜像 | `nso.py main main.bin` |
+| `disarm.py` | 反汇编 | `disarm.py main.bin 地址[:条数] ...` |
+| `word.py` | 读字；或解析 `ldr rX,[pc,#imm]` + `ldr/add rX,[pc,rX]` 得到 GOT/地址 | `word.py main.bin 地址` / `word.py main.bin 字面量地址,使用地址` |
+| `vt.py` | 并排列出几个虚表的前 N 项 | `vt.py main.bin N 虚表1 虚表2 ...` |
+| `fstart.py` | 找一条指令所在函数的开头 | `fstart.py main.bin 地址 ...` |
+| `xref.py` | 找 `bl`/`b` 到某函数的调用点，并打印调用前几条指令 | `xref.py main.bin 函数 [前几条]` |
+| `refs.py` | 找通过 PC 相对加载引用某个 GOT 槽/地址的指令 | `refs.py main.bin 目标 ...` |
+| `pcref.py` | 同上的另一种查法（字面量池） | `pcref.py main.bin 目标 ...` |
+| `cls.py` | 类名 → DTI → GetDTI → 虚表 | `cls.py main.bin 类名 ...` |
+| `owner.py` | 函数 → 所在虚表 → 类名（只对虚函数有效） | `owner.py main.bin 函数 ...` |
+| `dtis.py` | 按正则列出类名字符串及其 GOT | `dtis.py main.bin '正则'` |
+| `findword.py` | 在镜像里找某个 32 位值 | `findword.py main.bin 值` |
+| `movc.py` | 找 `movw/movt` 拼出的常量 | `movc.py main.bin 常量 ...` |
+| `scan.py` | 按正则扫描指令操作数 | `scan.py main.bin '正则' [助记符]` |
+| `callctx.py` | 某范围内对某函数的调用及上下文 | 见脚本开头 |
+| `call_arg.py` | 列出每个调用点给某寄存器传的值（例如找"live"参数为 1 的调用） | `call_arg.py main.bin 函数 r3` |
+| `calls_near.py` | 调用 A 之前若干条内也调用了 B 的调用点 | `calls_near.py main.bin A B 条数` |
+| `find_style_tests.py` | 找"读风格后和 4 比较"的代码（找炼金相关逻辑时用） | `find_style_tests.py main.bin` |
+| `find_weapon_type_writes.py` | 找写装备数据 +0x4D4（武器种类）的指令 | `find_weapon_type_writes.py main.bin` |
+| `layout_table.py` | 读 HUD 部件类的图层资源表（vtable +0x28 选资源的函数） | `layout_table.py main.bin 函数 ...` |
+
+这些脚本是边分析边写的，判断都比较粗（例如 `fstart.py` 靠找 `push` 指令），结果要回到反汇编里核对。

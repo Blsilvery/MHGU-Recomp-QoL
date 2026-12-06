@@ -801,13 +801,14 @@ static bool install_delivery_hooks(void) {
 
 #include "better_box.inc"
 #include "camp_box.inc"
+#include "camp_rebuild.inc"
 #include "field_options.inc"
 #include "movement.inc"
 #include "auto_delivery.inc"
 #include "settings.inc"
 
 EXPORT void forge_onLoad(ForgePluginInfo *info) {
-    static const char name[] = "MHGU Recomp QoL 1.17.3";
+    static const char name[] = "MHGU Recomp QoL 1.18.0";
     if (!info) return;
     // Forge checks these fields against the loader version before initialization.
     info->major = 1, info->minor = 5, info->patch = 1;
@@ -830,6 +831,7 @@ EXPORT void forge_onInit(void) {
     settings_load(); // (before the hooks: a feature whose hooks fail is still switched off below)
     init_better_box();
     init_camp_box();
+    init_camp_rebuild();
     g_full_box_ready = g_box_hooked || g_camp_ready;
     if (!g_full_box_ready) g_full_box = false;
     init_field_options();
@@ -931,6 +933,7 @@ EXPORT void forge_onInit(void) {
 EXPORT void forge_onUpdate(float dt) {
     (void)dt;
     update_camp_box();
+    update_camp_rebuild();
     update_sprint_stamina();
     update_auto_delivery();
     mood_update();

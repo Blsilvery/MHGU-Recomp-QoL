@@ -250,13 +250,14 @@ static void camp_probe_children(u8 *box) {
 #endif
 
 static void camp_hide_hud(void);
+static bool camp_style_row_off(void); // (camp_rebuild.inc)
 
 static void camp_item_box_update(u8 *box) {
-    bool owned = camp_owns_item_box(box);
+    bool owned = camp_owns_item_box(box), row_off = owned && camp_style_row_off();
     u32 *pressed = NULL;
-    if (owned && *(u32 *)(box + 0x40) == 1 && *(u32 *)(box + 0x70) == CAMP_STYLE_ROW) {
-        // The village editor cannot equip live Hunter Arts and can request
-        // a player rebuild while a quest is running. Keep its row disabled.
+    if (row_off && *(u32 *)(box + 0x40) == 1 && *(u32 *)(box + 0x70) == CAMP_STYLE_ROW) {
+        // The Style/Hunter Arts row asks for a hunter rebuild; without camp_rebuild.inc's help (its hooks off, or other
+        // hunters in the quest) it stays disabled.
         u32 pad = GLOBAL(GOT_PAD);
         if (pad && (*(u32 *)(pad + PAD_PRESSED) & PAD_A)) {
             pressed = (u32 *)(pad + PAD_PRESSED);
@@ -274,9 +275,9 @@ static void camp_item_box_update(u8 *box) {
         camp_hide_hud();
     }
 
-    // This child is the full-box root menu; its Hunter Arts row stays greyed out. The box keeps its village layout,
-    // with the quest HUD hidden (camp_hide_hud).
-    if (!owned || !camp_owns_item_box(box) || *(u32 *)(box + 0x40) != 1 ||
+    // This child is the full-box root menu; its Hunter Arts row is greyed out when disabled. The box keeps its village
+    // layout, with the quest HUD hidden (camp_hide_hud).
+    if (!row_off || !camp_owns_item_box(box) || *(u32 *)(box + 0x40) != 1 ||
         !*(u32 *)(box + WINDOW_CHILD_COUNT) || !*(u32 *)(box + WINDOW_CHILDREN)) return;
     u8 *menu = FN(u8 *(*)(void *, u32), CAMP_BOX_GET_CHILD)(box, 0);
     if (menu) menu[0xa4 + CAMP_STYLE_ROW] = 0;
