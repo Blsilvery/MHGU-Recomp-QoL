@@ -27,6 +27,7 @@ Windows 上用 `py -P 脚本.py ...` 运行（`-P` 避免当前目录里的同�
 | `calls_near.py` | 调用 A 之前若干条内也调用了 B 的调用点 | `calls_near.py main.bin A B 条数` |
 | `find_style_tests.py` | 找"读风格后和 4 比较"的代码（找炼金相关逻辑时用） | `find_style_tests.py main.bin` |
 | `find_weapon_type_writes.py` | 找写装备数据 +0x4D4（武器种类）的指令 | `find_weapon_type_writes.py main.bin` |
+| `field_access.py` | 某对象偏移 lo..hi 的字段被怎样访问（`ldrb`/`ldr`/`vldr`…，判断字段大小、是不是指针） | `field_access.py main.bin 2838 2870` |
 | `layout_table.py` | 读 HUD 部件类的图层资源表（vtable +0x28 选资源的函数） | `layout_table.py main.bin 函数 ...` |
 
 这些脚本是边分析边写的，判断都比较粗（例如 `fstart.py` 靠找 `push` 指令），结果要回到反汇编里核对。

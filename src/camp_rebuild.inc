@@ -20,6 +20,7 @@ enum {
     REBUILD_SLOTS = 0x1C,          // sPlayer: its hunter slots, the quest's hunters first
     REBUILD_QUEST_SLOTS = 4,
     REBUILD_DEFER_FRAMES = 120,    // (2 s)
+    REBUILD_HUD_WAIT = 2,          // frames from letting the hunter go to building the HUD (its conditions updated)
     REBUILD_KNOWN_MAX = 8,
     HUNTER_DATA = 0x13C4,          // the hunter's equipment data
     HUNTER_FIRST_DONE = 4,         // (u8) the quest hunter: its first update (0x29B7D4) has run
@@ -96,12 +97,15 @@ static bool camp_style_row_off(void) {
 // not let go yet (two changes in one visit to the box), whose status is the setup's.
 // The conditions: the condition update (0x29EDF4) builds the masks at +0x2840.. every frame from the amounts and timers
 // of this block (attack up from +0x2800/+0x2802, defense up from +0x2801 and the timer +0x2804...), copied word by word
-// except pointers. The Valor gauge (+0x32DC.., read by the Valor gauge part) when the Style stays. The charge of each
+// except pointers. The masks themselves (+0x2838..+0x2868, sent to the other players as they are) are always copied:
+// with a few condition bits set a mask looks like a pointer, and skipping it now and then lost the Demondrug and
+// Armorskin icons (the quest HUD, built again just after, saw no conditions). The Valor gauge (+0x32DC.., read by the Valor gauge part) when the Style stays. The charge of each
 // Hunter Art kept, found by its id (a Style change can move an art to another slot).
 enum {
     HUNTER_HP_NOW = 0x13D6, HUNTER_HP_MAX = 0x13D8, HUNTER_HP_RED = 0x13DA, HUNTER_HP_TOP = 0x13DE, // (u16)
     HUNTER_STAMINA = 0x13E0, HUNTER_STAMINA_MAX = 0x13E4,                                         // (float)
     HUNTER_CONDITIONS = 0x2770, HUNTER_CONDITIONS_END = 0x2B40,
+    HUNTER_MASKS = 0x2838, HUNTER_MASKS_END = 0x2868, // (in the block: condition masks, never pointers)
     HUNTER_VALOR = 0x32DC, HUNTER_VALOR_END = 0x32F8,
     HUNTER_ART_CHARGE = 0x2758,    // (s16 per slot) the art's charge; it is ready when this reaches...
     HUNTER_ART_NEEDED = 0x275E,    // (s16 per slot) ...this (0x2A26C8)
@@ -118,8 +122,8 @@ static struct {
 } g_rebuild_status;
 static u32 g_rebuild_release; // the rebuilt hunter to let go
 
-// (this game's heap and module addresses in MHGU Recomp)
-static bool rebuild_pointer(u32 v) { return v >= 0x08000000 && v < 0x28000000; }
+// (this game's heap and module addresses in MHGU Recomp; an object's address is a multiple of 4)
+static bool rebuild_pointer(u32 v) { return v >= 0x08000000 && v < 0x28000000 && !(v & 3); }
 
 static void rebuild_save_status(u32 hunter) {
     if (!hunter || hunter == g_rebuild_release) return;
@@ -152,8 +156,9 @@ static void rebuild_restore_status(u32 hunter) {
     *(u32 *)(hunter + HUNTER_STAMINA) = g_rebuild_status.stamina[0];
     *(u32 *)(hunter + HUNTER_STAMINA_MAX) = g_rebuild_status.stamina[1];
     for (u32 i = 0; i < sizeof g_rebuild_status.conditions / 4; i++) {
-        u32 *word = (u32 *)(hunter + HUNTER_CONDITIONS + 4 * i), old = g_rebuild_status.conditions[i];
-        if (*word != old && !rebuild_pointer(old) && !rebuild_pointer(*word)) *word = old;
+        u32 at = HUNTER_CONDITIONS + 4 * i, *word = (u32 *)(hunter + at), old = g_rebuild_status.conditions[i];
+        bool mask = at >= HUNTER_MASKS && at < HUNTER_MASKS_END;
+        if (*word != old && (mask || (!rebuild_pointer(old) && !rebuild_pointer(*word)))) *word = old;
     }
     int known = rebuild_known(hunter);
     if (known < 0) return;
@@ -202,7 +207,7 @@ static void rebuild_drop_barrel(u32 hunter) {
 // quest ends, which clears the loader.
 static struct { u32 players, hunter, frame; bool waiting, own_data; } g_rebuild_defer;
 static u32 g_rebuild_data[(DATA_SIZE + 0x20) / 4];
-static u32 g_rebuild_frame;
+static u32 g_rebuild_frame, g_rebuild_hud_frame;
 static bool g_rebuild_hud_pending;
 
 static void rebuild_load(u32 kind, u32 a, u32 b) {
@@ -281,6 +286,7 @@ static void rebuild_release(void) {
     rebuild_restore_status(hunter);
     rebuild_drop_barrel(hunter);
     g_rebuild_hud_pending = true;
+    g_rebuild_hud_frame = g_rebuild_frame + REBUILD_HUD_WAIT;
 }
 
 // --- The quest HUD ---
@@ -339,7 +345,8 @@ static void rebuild_arts_panel(u8 *panel) {
 }
 
 static void rebuild_hud(void) {
-    if (!g_rebuild_hud_pending || g_camp.window || g_camp_hud_hidden_count) return;
+    if (!g_rebuild_hud_pending || g_camp.window || g_camp_hud_hidden_count ||
+        (s32)(g_rebuild_frame - g_rebuild_hud_frame) < 0) return;
     g_rebuild_hud_pending = false;
     u8 *manager = camp_global(CAMP_WINDOW_MANAGER);
     u8 *hud = manager && camp_in_quest() ? *(u8 **)(manager + CAMP_HUD_SLOT) : NULL;
