@@ -800,6 +800,7 @@ static bool install_delivery_hooks(void) {
 }
 
 #include "better_box.inc"
+#include "box_zoom.inc"
 #include "camp_box.inc"
 #include "camp_rebuild.inc"
 #include "field_options.inc"
@@ -808,7 +809,7 @@ static bool install_delivery_hooks(void) {
 #include "settings.inc"
 
 EXPORT void forge_onLoad(ForgePluginInfo *info) {
-    static const char name[] = "MHGU Recomp QoL 1.18.0";
+    static const char name[] = "MHGU Recomp QoL 1.18.1";
     if (!info) return;
     // Forge checks these fields against the loader version before initialization.
     info->major = 1, info->minor = 5, info->patch = 1;
@@ -832,6 +833,7 @@ EXPORT void forge_onInit(void) {
     init_better_box();
     init_camp_box();
     init_camp_rebuild();
+    init_box_zoom();
     g_full_box_ready = g_box_hooked || g_camp_ready;
     if (!g_full_box_ready) g_full_box = false;
     init_field_options();
@@ -988,7 +990,7 @@ static void render_menu(void) {
     }
     if (igTreeNode_Str(tr(T_ITEMS))) {
         render_switch(T_FULL_BOX, &g_full_box, g_full_box_ready);
-        if (g_full_box_ready && !(g_box_hooked && g_camp_ready)) igTextUnformatted(tr(T_PARTLY), NULL);
+        if (g_full_box_ready && !(g_box_hooked && g_camp_ready && g_zoom_ready)) igTextUnformatted(tr(T_PARTLY), NULL);
         render_switch(T_SEND_ALL, &g_send_all, g_send_all_ready);
         if (g_send_all_ready && !(g_rewards_hooked && g_trade_hooked && g_monnyan_hooked))
             igTextUnformatted(tr(T_PARTLY), NULL);
