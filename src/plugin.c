@@ -713,14 +713,36 @@ static bool combine_runtime_probe(void) {
 // unavailable" on every line), depending only on which mod loaded first (reported with Faster Field Hunter).
 #define FORGE_JUMP 0xE51FF004
 
+// A code mod's own pre-hook (MHGU Definitive Edition 6.0.1's IPS patch): the function's first word becomes a far
+// `add pc, pc, #imm` into the mod's subsdk module, which runs its handler and then either returns or runs the
+// displaced first instruction and continues in the untouched rest of the game's function. Only the entry word
+// changes, so the second word still identifies MHGU 1.4.0, and the jump must leave main (a branch inside main would
+// be some other build's code).
+#define ADD_PC_PC_IMM 0xE28FF000
+#define MAIN_SIZE 0x2147000
+
+static bool code_mod_entry(u32 off, u32 word) {
+    if ((word & 0xFFFFF000) != ADD_PC_PC_IMM) return false;
+    u32 imm8 = word & 0xFF, rot = ((word >> 8) & 0xF) * 2;
+    u32 value = rot ? (imm8 >> rot) | (imm8 << (32 - rot)) : imm8;
+    return off + 8 + value >= MAIN_SIZE;
+}
+
 // The game's code at main+off is MHGU 1.4.0's (its first two words; second 0: the first only), or another plugin's
-// Forge hook is there
+// Forge hook or a code mod's pre-hook is there
 static bool code_is(u32 off, u32 first, u32 second) {
     const volatile u32 *code = (const volatile u32 *)(g_main + off);
     if (code[0] == first && (!second || code[1] == second)) return true;
-    if (code[0] != FORGE_JUMP) return false;
-    forge_log(LOG_WARN, "personal-gathering: main+%x is already hooked by another plugin; sharing it", off);
-    return true;
+    if (code[0] == FORGE_JUMP) {
+        forge_log(LOG_WARN, "personal-gathering: main+%x is already hooked by another plugin; sharing it", off);
+        return true;
+    }
+    if (code_mod_entry(off, code[0]) && (!second || code[1] == second)) {
+        forge_log(LOG_WARN, "personal-gathering: main+%x is patched by a code mod (jump %08x); sharing it", off,
+                  code[0]);
+        return true;
+    }
+    return false;
 }
 
 // The features the fingerprints below belong to
@@ -787,7 +809,10 @@ static u32 incompatible_features(void) {
 static bool hook(ForgeHook *h, u32 target, void *detour) {
     u32 original = 0;
     forge_hook_create(h, g_main + target, (u32)detour, &original);
-    return h->original != 0;
+    if (h->original) return true;
+    forge_log(LOG_ERROR, "personal-gathering: hooking main+%x failed (entry word %08x)", target,
+              *(const volatile u32 *)(g_main + target));
+    return false;
 }
 
 static bool install_delivery_hooks(void) {
