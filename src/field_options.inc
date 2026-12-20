@@ -5,7 +5,14 @@
 #define BOSS_CHECK 0x61CC94
 #define STYLE_ART_SLOTS 0x2778AC
 #define QUEST_OBJECT 0x188AD90
-#define QUEST_END_STATE 0xEC
+// The quest's goals: 12-byte records whose first word holds flags, done when (flags & 0x60) == 0x20 (target at +4,
+// count left at +6, count needed at +8). The quest is cleared (main+3B42D0) by QUEST_CLEAR_MODE: low nibble 1 the
+// first goal, 2 the first and the second (two monsters to hunt), 3 either; bit 0x10 also needs the third goal.
+#define QUEST_CLEAR_MODE 0xE8
+#define QUEST_GOAL_1 0xEC
+#define QUEST_GOAL_2 0xF8
+#define QUEST_GOAL_3 0x104
+#define QUEST_GOAL_DONE 0x29       // (the cheat's value: done, 0x20, as the game sets it)
 // The quest-end wait, as the cheat found it: owner+0x3830, then +0xBC (u16 frames). The owner (main+0x2126498, made at
 // main+B87A88) is the game's stack of scene units: its depth at +0x3820 and up to 8 units from +0x3828
 // (main+12730 returns the top one; popped levels are deleted and their slots cleared, main+B883C8). So +0x3830 is
@@ -93,7 +100,13 @@ static void update_field_shortcuts(void) {
     if ((!finish && !skip_pressed) || !camp_in_quest()) return;
     if (finish) {
         u32 quest = *(const u32 *)(g_main + QUEST_OBJECT);
-        if (quest) *(u8 *)(quest + QUEST_END_STATE) = 0x29;
+        if (quest) {
+            // The cheat marked only the first goal, so quests that need two (hunt both monsters) never finished
+            u8 mode = *(const u8 *)(quest + QUEST_CLEAR_MODE);
+            *(u8 *)(quest + QUEST_GOAL_1) = QUEST_GOAL_DONE;
+            if ((mode & 0xF) == 2) *(u8 *)(quest + QUEST_GOAL_2) = QUEST_GOAL_DONE;
+            if (mode & 0x10) *(u8 *)(quest + QUEST_GOAL_3) = QUEST_GOAL_DONE;
+        }
     }
     if (skip_pressed) {
         // Once per press, not on every frame held: the scene can change under held buttons (the wait ends at once).
